@@ -36,10 +36,23 @@ CARD = "4111 1111 1111 1111"
 HEADERS = {"X-PL-Client": "web"}
 
 
+class RetryingClient(httpx.Client):
+    """Hosting proxies sometimes drop an idle keep-alive connection: retry a read-only request once."""
+
+    def send(self, request: httpx.Request, **kw: Any) -> httpx.Response:
+        try:
+            return super().send(request, **kw)
+        except (httpx.RemoteProtocolError, httpx.ConnectError, httpx.ReadError):
+            if request.method not in ("GET", "HEAD"):
+                raise
+            print(f"..    retrying {request.method} after a dropped connection")
+            return super().send(request, **kw)
+
+
 class Smoke:
     def __init__(self, base: str) -> None:
         self.base = base.rstrip("/")
-        self.http = httpx.Client(base_url=self.base, timeout=120, follow_redirects=False, headers=HEADERS)
+        self.http = RetryingClient(base_url=self.base, timeout=120, follow_redirects=False, headers=HEADERS)
         self.passed = 0
 
     def check(self, label: str, ok: bool, detail: Any = "") -> None:
