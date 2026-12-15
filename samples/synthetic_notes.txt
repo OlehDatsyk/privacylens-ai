@@ -1,0 +1,15 @@
+Customer record for Eleanor Whitfield.
+Email: eleanor.whitfield@example.com
+Phone: +44 7700 900123
+Date of birth: 14/03/1987
+National Insurance number: JG 10 37 58 B
+Address: 42 Lindenfield Road, Manchester
+Card number 4111 1111 1111 1111 and IBAN GB82 WEST 1234 5698 7654 32.
+OPENAI_API_KEY=sk-proj-Zx9Qw8Er7Ty6Ui5Op4As3Df2Gh1Jk0Lm
+aws_access_key_id = AKIAZ7Q3WEXAMPLE9XYZ
+password: Hx7!pQ2#vL9w
+Version 2.4.1 was released on schedule.
+The order contains 12 items and costs 49.99 in total.
+Build 20240611 passed all 318 checks.
+The meeting room holds 24 people.
+Reference ABCD-1234 is used internally.

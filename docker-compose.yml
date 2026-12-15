@@ -1,0 +1,47 @@
+# Local / self-hosted stack: PostgreSQL and the app (API + web UI on one port).
+#   docker compose up --build      -> http://localhost:8102
+# Secrets come from .env (copy .env.example; the Start App scripts generate one for you).
+# `docker compose down` keeps all data; `docker compose down -v` deletes the database and every stored document.
+name: privacylens-ai
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: privacylens
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (see .env.example)}
+      POSTGRES_DB: privacylens
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U privacylens -d privacylens"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      APP_ENV: production
+      DATABASE_URL: postgresql+psycopg://privacylens:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (see .env.example)}@db:5432/privacylens
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env (see .env.example)}
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:?Set DATA_ENCRYPTION_KEY in .env (see .env.example)}
+      FRONTEND_URL: http://localhost:${PL_PORT:-8102}
+      BACKEND_URL: http://localhost:${PL_PORT:-8102}
+      # Plain http on localhost: allow the refresh cookie without the Secure flag.
+      COOKIE_SECURE: "false"
+    mem_limit: 1536m
+    pids_limit: 256
+    ports:
+      - "127.0.0.1:${PL_PORT:-8102}:8000"
+
+volumes:
+  pgdata:

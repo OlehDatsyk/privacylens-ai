@@ -1,0 +1,113 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Theme tokens. Components use only these names, so both themes stay in step. */
+:root {
+  color-scheme: light;
+  --background: #f7f7f5;
+  --card: #ffffff;
+  --foreground: #1b1b1a;
+  --muted: #efeeea;
+  --muted-foreground: #62615c;
+  --border: #e3e2dc;
+  --input: #cfcdc5;
+  --primary: #1d1d1b;
+  --primary-foreground: #ffffff;
+  --accent: #1f66bd;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --series-6: #008a17;
+  --series-7: #6a4ce2;
+  --series-8: #ec4647;
+  --series-other: #9a9a94;
+  --chart-grid: #e7e6e1;
+  --success: #0f7040;
+  --warning: #855400;
+  --danger: #bb2d2d;
+  /* Chart series, always used in this order (checked for colour-blind separation on both surfaces). */
+  --chart-1: #257de0;
+  --chart-2: #f47230;
+  --chart-3: #00b894;
+  --chart-4: #f2a600;
+  --chart-5: #ee7fac;
+  --chart-6: #008a17;
+  --chart-7: #6a4ce2;
+  --chart-8: #ec4647;
+  --chart-grid: #e7e6e0;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #111110;
+  --card: #191919;
+  --foreground: #ecebe6;
+  --muted: #262624;
+  --muted-foreground: #a5a39b;
+  --border: #2d2d2a;
+  --input: #43423e;
+  --primary: #ecebe6;
+  --primary-foreground: #171716;
+  --accent: #7db3f4;
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --series-6: #0aac23;
+  --series-7: #9887ef;
+  --series-8: #eb6263;
+  --series-other: #6f6e69;
+  --chart-grid: #2a2a27;
+  --success: #5ccb8d;
+  --warning: #e9b44c;
+  --danger: #f0807c;
+  --chart-1: #338ced;
+  --chart-2: #e76624;
+  --chart-3: #00a888;
+  --chart-4: #d28e05;
+  --chart-5: #e24d8b;
+  --chart-6: #0aac23;
+  --chart-7: #9887ef;
+  --chart-8: #eb6263;
+  --chart-grid: #2b2b29;
+}
+
+@theme inline {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --color-background: var(--background);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

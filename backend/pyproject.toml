@@ -1,0 +1,98 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "privacylens-ai"
+version = "1.0.0"
+description = "PrivacyLens AI - detect and redact personal data and secrets in PDF, DOCX, TXT, CSV and XLSX documents (FastAPI backend)"
+license = "MIT"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.115,<1",
+  "uvicorn[standard]>=0.32,<1",
+  "pydantic>=2.9,<3",
+  "pydantic-settings>=2.6,<3",
+  "email-validator>=2.2,<3",
+  "sqlalchemy>=2.0.36,<2.1",
+  "alembic>=1.14,<2",
+  "psycopg[binary]>=3.2,<4",
+  "pyjwt[crypto]>=2.10,<3",
+  "argon2-cffi>=23.1,<26",
+  "cryptography>=44",
+  "httpx>=0.28,<1",
+  "anthropic>=1,<3",
+  "python-multipart>=0.0.18",
+  # Detection
+  "presidio-analyzer>=2.2.358,<3",
+  "spacy>=3.8,<4",
+  # Document formats
+  "pymupdf>=1.26,<2",
+  "python-docx>=1.1,<2",
+  "openpyxl>=3.1.5,<4",
+  "lxml>=5.3",
+  "charset-normalizer>=3.4,<4",
+]
+
+[project.optional-dependencies]
+# Small English spaCy model for person / location recognition (about 13 MB). Without it, PrivacyLens runs in
+# pattern-only mode: names and free-form addresses are then not detected (the UI and /api/meta say so).
+ner = [
+  "en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl",
+]
+dev = [
+  "pytest>=8.3,<10",
+  "mypy>=1.13,<2",
+  "ruff>=0.14,<1",
+  "bandit>=1.8,<2",
+  "pip-audit>=2.7,<3",
+  "lxml-stubs",
+]
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF"]
+ignore = [
+  "E501",   # long message strings; code is wrapped by ruff format
+  "S101",   # assert (tests, invariants)
+  "B008",   # FastAPI Depends() in defaults
+  "RUF001", "RUF002", "RUF003",
+  "RUF012",
+  "SIM102",
+  "SIM108",
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+known-third-party = ["alembic"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S104", "S105", "S106", "S108", "E501", "S311", "S603", "S607", "S314"]
+"alembic/**" = ["E501"]
+"scripts/**" = ["S105", "S106", "S310", "S311"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+warn_unused_ignores = false
+check_untyped_defs = true
+plugins = ["pydantic.mypy"]
+exclude = ["alembic/"]
+
+[tool.bandit]
+exclude_dirs = ["tests"]
+skips = ["B320", "B410"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = [
+  "ignore::DeprecationWarning",
+  "ignore::UserWarning:spacy.*",
+]
