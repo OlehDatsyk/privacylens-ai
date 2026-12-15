@@ -278,6 +278,16 @@ def test_document_quota(account: Account, settings_env: Callable[..., None]) -> 
     account.upload(MAKERS["txt"](), "two.txt", expect=409, auto_scan=False)
 
 
+def test_server_wide_storage_cap_protects_a_shared_database(
+    account: Account, settings_env: Callable[..., None]
+) -> None:
+    first = account.upload_fixture("txt")
+    settings_env(MAX_TOTAL_STORAGE_BYTES="1")
+    refused = account.upload(MAKERS["txt"](), "two.txt", expect=507, auto_scan=False)
+    assert "storage is full" in refused["detail"]
+    assert account.post(f"/documents/{first['id']}/exports", json={"allow_pending": True}).status_code == 507
+
+
 # --------------------------------------------------------------------------- parser isolation
 
 
@@ -390,3 +400,63 @@ def test_filenames_are_kept_out_of_urls(account: Account) -> None:
     paths = [getattr(r, "path", "") for r in app.routes]
     assert not any("filename" in p for p in paths)
     assert FILENAMES["txt"] == "record.txt"
+
+
+def test_db_schema_keeps_tables_apart_in_a_shared_database() -> None:
+    """DB_SCHEMA lets PrivacyLens share one PostgreSQL database with another app (e.g. one free Render database)."""
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    from pydantic import ValidationError
+    from sqlalchemy import create_engine, text
+
+    from app.config import Settings
+
+    for bad in ("Public;drop", "pg_catalog", "a-b", "1abc"):
+        with pytest.raises(ValidationError, match="DB_SCHEMA"):
+            Settings(_env_file=None, db_schema=bad)  # type: ignore[call-arg]
+    assert Settings(_env_file=None, db_schema="  ").db_schema is None  # type: ignore[call-arg]
+
+    schema = "pl_schema_check"
+    url = os.environ["DATABASE_URL"]
+    admin = create_engine(url)
+    with admin.begin() as conn:
+        conn.execute(text(f"DROP SCHEMA IF EXISTS {schema} CASCADE"))
+    try:
+        env = {**os.environ, "DB_SCHEMA": schema}
+        backend = Path(__file__).resolve().parents[1]
+        done = subprocess.run(
+            [sys.executable, "-m", "alembic", "upgrade", "head"],
+            cwd=backend,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert done.returncode == 0, done.stderr[-2000:]
+        with admin.connect() as conn:
+            tables = set(
+                conn.scalars(
+                    text("SELECT table_name FROM information_schema.tables WHERE table_schema = :s"),
+                    {"s": schema},
+                )
+            )
+            # The same table names already exist in the default schema (the test database): no clash.
+            assert {"alembic_version", "users", "workspaces", "documents", "findings"} <= tables
+            count = conn.scalar(
+                text("SELECT count(*) FROM information_schema.tables WHERE table_name = 'documents'")
+            )
+            assert count == 2
+        settings = Settings(_env_file=None, database_url=url, db_schema=schema)  # type: ignore[call-arg]
+        engine = create_engine(settings.database_url, connect_args=settings.db_connect_args())
+        with engine.connect() as conn:
+            assert conn.scalar(text("SELECT current_schema()")) == schema
+            assert conn.scalar(text("SELECT version_num FROM alembic_version"))
+            assert conn.scalar(text("SELECT count(*) FROM documents")) == 0
+        engine.dispose()
+    finally:
+        with admin.begin() as conn:
+            conn.execute(text(f"DROP SCHEMA IF EXISTS {schema} CASCADE"))
+        admin.dispose()

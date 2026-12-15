@@ -70,7 +70,7 @@ Without the `ner` extra, detection is pattern-only: names, places and free-form 
 
 ```bash
 cd backend
-pytest -q                      # 114 tests, synthetic documents only, AI providers mocked
+pytest -q                      # 116 tests, synthetic documents only, AI providers mocked
 ruff check . && ruff format --check . && mypy app tests && bandit -r app -ll -q
 alembic check                  # models and migrations are in sync
 python -m scripts.make_samples # regenerate samples/ from tests/fixtures.py
@@ -94,6 +94,7 @@ All settings are environment variables; see [`.env.example`](.env.example) for t
 | `JWT_SECRET_KEY` | dev value | At least 32 random characters in production. |
 | `DATA_ENCRYPTION_KEY` | — | Master key for encryption at rest (comma-separated for rotation). Required in production. |
 | `DATABASE_URL` | local 5468 | PostgreSQL connection string. |
+| `DB_SCHEMA` | — | Keep every table in this schema (created by the migrations), to share one database with another app. |
 | `STORAGE_BACKEND` | `database` | `database`: encrypted blobs in PostgreSQL. `filesystem`: encrypted files in `STORAGE_DIR` (needs a persistent disk). |
 | `PROCESSING_MODE` | `background` | `inline` only for tests. |
 | `PARSER_ISOLATION` | `process` | Parse untrusted files in a separate process. `inline` only for tests. |
@@ -101,6 +102,7 @@ All settings are environment variables; see [`.env.example`](.env.example) for t
 | `MAX_UPLOAD_BYTES`, `MAX_PDF_PAGES`, `MAX_SPREADSHEET_CELLS`, `MAX_TEXT_CHARS`, `MAX_ZIP_*` | see file | Upload and decompression limits. |
 | `NER_ENABLED`, `SPACY_MODEL` | `true`, `en_core_web_sm` | Language model for names and places. The model is never downloaded at runtime. |
 | `MALWARE_SCANNER` | `none` | `clamd` to scan uploads with a ClamAV daemon (`CLAMD_HOST`, `CLAMD_PORT`). Fails closed by default. |
+| `MAX_TOTAL_STORAGE_BYTES` | 0 (no cap) | Server-wide cap on stored documents and exports; uploads and exports get HTTP 507 when it is reached. |
 | `DEFAULT_RETENTION_DAYS` / `EXPORT_RETENTION_DAYS` | 30 / 7 | Defaults for new workspaces; admins can change them per workspace. |
 | `AI_PROVIDER` | `auto` | `auto` uses the first provider with a key; `none` disables AI. |
 | `AI_ALLOW_DOCUMENT_CONTENT` | `false` | Server-wide switch. When false, AI can only ever receive finding metadata. |
@@ -127,6 +129,12 @@ Free-plan notes:
 - The service sleeps after 15 idle minutes; the first request then takes about a minute. Jobs interrupted by a restart are resumed.
 - The free database expires after 30 days and holds 1 GB. Documents are stored **in the database** because free web services have no persistent disk (local files disappear on every deploy). The Blueprint therefore uses smaller limits and shorter retention (7 days for documents, 3 for exports).
 - AI keys are left empty (`sync: false`). Add one in the Render dashboard only if you want AI; it is billed by the provider.
+### Sharing an existing free database
+
+Render allows **one active free PostgreSQL per workspace**. If yours is already used by another app, use [`render-shared-db.yaml`](render-shared-db.yaml) instead (New → Blueprint → Blueprint Path `render-shared-db.yaml`). It takes the connection string of an existing database (`apiatlas-db` in the file; change the name for yours) and puts every PrivacyLens table in its own schema (`DB_SCHEMA=privacylens`).
+
+Trade-offs, acceptable only for a demo with synthetic documents: the apps share the 1 GB, the connection limit and the 30-day expiry, and each app's credentials can reach the other schemas. Documents, exports and finding text stay encrypted with this service's own key, but account emails, file names, audit entries and document statistics are not encrypted. The Blueprint therefore uses smaller limits, 3-day retention (1 day for exports) and `MAX_TOTAL_STORAGE_BYTES` (150 MB).
+
 - Encryption at rest is done by the application. Render's own disk encryption is a separate layer and does not make the service end-to-end encrypted.
 
 ## 6. Troubleshooting

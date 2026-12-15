@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "privacylens-ai"
-version = "1.0.0"
+version = "1.1.0"
 description = "PrivacyLens AI - detect and redact personal data and secrets in PDF, DOCX, TXT, CSV and XLSX documents (FastAPI backend)"
 license = "MIT"
 requires-python = ">=3.12"

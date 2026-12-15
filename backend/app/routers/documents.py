@@ -30,7 +30,7 @@ from app.services import audit, jobs, usage
 from app.services.malware import MalwareRejected
 from app.services.malware import scan as malware_scan
 from app.services.retention import delete_document
-from app.storage import get_blob, put_blob, workspace_usage_bytes
+from app.storage import get_blob, put_blob, server_storage_full, workspace_usage_bytes
 
 router = APIRouter(prefix="/api/workspaces/{workspace_id}", tags=["documents"])
 
@@ -136,6 +136,11 @@ def _store_upload(
     if workspace_usage_bytes(db, ctx.workspace_id) + len(content) > s.max_storage_bytes_per_workspace:
         raise HTTPException(
             status_code=409, detail="This workspace reached its storage limit. Delete documents first."
+        )
+    if server_storage_full(db, len(content)):
+        raise HTTPException(
+            status_code=507,
+            detail="This server's document storage is full. Try again later or delete documents.",
         )
     try:
         malware = malware_scan(content)

@@ -2,6 +2,16 @@
 
 All notable changes to PrivacyLens AI are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-15
+
+### Added
+- `DB_SCHEMA`: keep every table in its own PostgreSQL schema, to share one database with another app.
+- `MAX_TOTAL_STORAGE_BYTES`: server-wide cap on stored documents and exports (HTTP 507 when reached).
+- `render-shared-db.yaml`: free Render Blueprint that uses an existing free database in its own schema, with smaller limits.
+
+### Changed
+- PyMuPDF is pinned to 2.2+ (the version the test suite runs against).
+
 ## [1.0.0] - 2026-12-15
 
 ### Added

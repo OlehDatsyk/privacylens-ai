@@ -27,6 +27,7 @@ def get_engine() -> Engine:
         pool_recycle=300,
         pool_timeout=20,
         hide_parameters=True,  # error messages reach the log; emails and variable values must not
+        connect_args=settings.db_connect_args(),
     )
 
 

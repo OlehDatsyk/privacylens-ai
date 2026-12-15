@@ -134,3 +134,15 @@ def workspace_usage_bytes(db: Session, workspace_id: uuid.UUID) -> int:
         )
         or 0
     )
+
+
+def total_usage_bytes(db: Session) -> int:
+    """Bytes stored by every workspace together (for MAX_TOTAL_STORAGE_BYTES)."""
+    from sqlalchemy import func, select
+
+    return int(db.scalar(select(func.coalesce(func.sum(StoredBlob.size_bytes), 0))) or 0)
+
+
+def server_storage_full(db: Session, extra_bytes: int = 0) -> bool:
+    cap = get_settings().max_total_storage_bytes
+    return bool(cap) and total_usage_bytes(db) + extra_bytes > cap

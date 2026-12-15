@@ -5,6 +5,7 @@ Nothing here is a secret by default: every key, password and token comes from th
 
 from __future__ import annotations
 
+import re
 from functools import lru_cache
 from typing import Literal
 
@@ -35,6 +36,8 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://privacylens:privacylens@127.0.0.1:5468/privacylens"
     db_pool_size: int = 5
     db_max_overflow: int = 5
+    # Optional: keep every PrivacyLens table in its own schema, to share one database with another app.
+    db_schema: str | None = None
 
     # Auth
     jwt_secret_key: str = DEV_JWT_SECRET
@@ -106,6 +109,8 @@ class Settings(BaseSettings):
     # ---- Usage limits (per workspace) ----
     max_documents_per_workspace: int = Field(default=200, ge=1)
     max_storage_bytes_per_workspace: int = Field(default=500 * 1024 * 1024, ge=1024 * 1024)
+    # Server-wide cap on stored documents and exports (0 = no cap). Protects a small or shared database.
+    max_total_storage_bytes: int = Field(default=0, ge=0)
     uploads_per_hour_per_workspace: int = Field(default=60, ge=1)
     scans_per_day_per_workspace: int = Field(default=200, ge=1)
     exports_per_day_per_workspace: int = Field(default=200, ge=1)
@@ -133,6 +138,20 @@ class Settings(BaseSettings):
     ai_requests_per_day_per_workspace: int = 30
 
     rate_limit_enabled: bool = True
+
+    @field_validator("db_schema")
+    @classmethod
+    def _check_schema(cls, value: str | None) -> str | None:
+        value = (value or "").strip()
+        if not value:
+            return None
+        if not re.fullmatch(r"[a-z_][a-z0-9_]{0,62}", value) or value.startswith("pg_"):
+            raise ValueError("DB_SCHEMA must be a lowercase PostgreSQL identifier (letters, digits, _)")
+        return value
+
+    def db_connect_args(self) -> dict[str, str]:
+        """psycopg connection arguments: every connection works inside DB_SCHEMA when it is set."""
+        return {"options": f"-csearch_path={self.db_schema}"} if self.db_schema else {}
 
     @field_validator("database_url")
     @classmethod

@@ -66,18 +66,18 @@ PostgreSQL 17  (documents and exports as AES-256-GCM encrypted blobs, finding te
 ## Project layout
 
 ```
-backend/   FastAPI app (app/), Alembic migrations, tests (114), scripts (smoke test, sample generator)
+backend/   FastAPI app (app/), Alembic migrations, tests (116), scripts (smoke test, sample generator)
 frontend/  React app (src/pages, src/components, src/lib), Vitest tests
 samples/   synthetic documents (PDF, DOCX, XLSX, CSV, TXT) with fake personal data and fake secrets
 docker/    container entrypoint (migrations, then uvicorn)
-render.yaml, docker-compose.yml, Dockerfile, .github/workflows/ci.yml
+render.yaml (own Render DB), render-shared-db.yaml (existing Render DB, own schema), docker-compose.yml, Dockerfile, .github/workflows/ci.yml
 ```
 
 ## Tests and checks
 
 | Check | Result (15 Dec 2026) |
 |---|---|
-| Backend `pytest`: 114 tests (detection 31, security 32, redaction 23, API flow 19, AI 9) | ✅ 113 pass, 1 skipped on Windows (Linux memory-limit test; runs in CI) |
+| Backend `pytest`: 116 tests (detection 31, security 34, redaction 23, API flow 19, AI 9) | ✅ all pass in CI on Linux (1 Linux-only memory-limit test skips on Windows) |
 | `ruff check`, `ruff format --check`, `mypy app tests` (52 files), `bandit -ll`, `pip-audit` | ✅ clean |
 | Alembic upgrade → downgrade → upgrade → `alembic check` (no drift) | ✅ |
 | Frontend ESLint, `tsc`, Vitest (10 tests), production build, `npm audit` | ✅ |

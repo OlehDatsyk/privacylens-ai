@@ -25,7 +25,7 @@ from app.routers.documents import content_disposition, render_pdf_page
 from app.schemas import export_out
 from app.services import audit, jobs, usage
 from app.services.retention import delete_export_file
-from app.storage import get_blob
+from app.storage import get_blob, server_storage_full
 
 router = APIRouter(prefix="/api/workspaces/{workspace_id}", tags=["exports"])
 
@@ -82,6 +82,11 @@ def create_export(
             status_code=409,
             detail=f"{pending} finding(s) are still pending review and would NOT be redacted. Review them, "
             "or export anyway to keep them.",
+        )
+    if server_storage_full(db):
+        raise HTTPException(
+            status_code=507,
+            detail="This server's document storage is full. Try again later or delete exports.",
         )
     usage.consume(db, ctx.workspace_id, "export", s.exports_per_day_per_workspace, "exports")
     style = body.style or ctx.workspace.replacement_style

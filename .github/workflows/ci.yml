@@ -120,6 +120,19 @@ jobs:
           assert env["AI_ALLOW_DOCUMENT_CONTENT"]["value"] == "false", "document content must not go to AI by default"
           assert env["STORAGE_BACKEND"]["value"] == "database", "the free plan has no persistent disk"
           print("render.yaml OK")
+          shared = yaml.safe_load(open("render-shared-db.yaml"))
+          assert "databases" not in shared, "the shared-DB Blueprint must not create a database"
+          assert all(s["plan"] == "free" for s in shared["services"])
+          senv = {e["key"]: e for e in shared["services"][0]["envVars"]}
+          assert "fromDatabase" in senv["DATABASE_URL"] and "value" not in senv["DATABASE_URL"]
+          assert senv["DB_SCHEMA"]["value"] == "privacylens", "a shared database needs its own schema"
+          assert int(senv["MAX_TOTAL_STORAGE_BYTES"]["value"]) > 0, "cap storage in a shared database"
+          for key in ("ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY"):
+              assert senv[key].get("sync") is False and "value" not in senv[key]
+          assert senv["DATA_ENCRYPTION_KEY"].get("generateValue") is True
+          assert senv["AI_ALLOW_DOCUMENT_CONTENT"]["value"] == "false"
+          assert {k for k in senv if k not in ("DB_SCHEMA", "MAX_TOTAL_STORAGE_BYTES")} == set(env), "keep the Blueprints in step"
+          print("render-shared-db.yaml OK")
           PY
           printf 'JWT_SECRET_KEY=%s\nPOSTGRES_PASSWORD=%s\nDATA_ENCRYPTION_KEY=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 16)" "$(openssl rand -hex 32)" > .env
           docker compose config -q && echo "docker-compose.yml OK"
