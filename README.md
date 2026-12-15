@@ -9,6 +9,8 @@ PrivacyLens AI finds personal data and secrets in **PDF, DOCX, XLSX, CSV and TXT
 [![CI](https://github.com/OlehDatsyk/privacylens-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/OlehDatsyk/privacylens-ai/actions/workflows/ci.yml)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-blue) ![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688) ![React 19](https://img.shields.io/badge/React-19-61dafb) ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
+**Live demo:** https://privacylens-ai-5olh.onrender.com (Render free tier: the first request after a quiet spell can take about a minute). It is a **demo for synthetic documents only**: it shares a small free database with other demo apps, keeps documents for 3 days and exports for 1 day, and caps uploads at 5 MB. **Do not upload real personal data to it.**
+
 > **Detection is not perfect.** PrivacyLens can miss sensitive information and can flag harmless text. It does not by itself make a document compliant with GDPR, HIPAA or any other law. Review every document before you share it.
 >
 > Every document in this repository is **synthetic**: invented names, reserved phone ranges, published test card numbers and made-up keys.
@@ -82,6 +84,7 @@ render.yaml (own Render DB), render-shared-db.yaml (existing Render DB, own sche
 | Alembic upgrade → downgrade → upgrade → `alembic check` (no drift) | ✅ |
 | Frontend ESLint, `tsc`, Vitest (10 tests), production build, `npm audit` | ✅ |
 | Docker Compose stack + `backend/scripts/smoke_test.py` (79 end-to-end checks on all 5 formats) | ✅ 79/79 |
+| Same smoke test against the live Render deployment (synthetic samples only), 15 Dec 2026 | ✅ 79/79 |
 
 AI providers are **mocked** in tests: no network, no keys and no costs. See [PROJECT_REVIEW.md](PROJECT_REVIEW.md) for the full audit, including what has *not* been verified.
 
