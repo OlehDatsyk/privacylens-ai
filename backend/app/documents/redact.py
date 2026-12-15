@@ -322,7 +322,8 @@ def redact_docx(content: bytes, plan: RedactionPlan) -> RedactionOutput:
                 if not isinstance(el.tag, str):
                     continue
                 for attr in list(el.attrib):
-                    local = attr.split("}")[-1]
+                    attr_name = attr.decode() if isinstance(attr, bytes) else attr
+                    local = attr_name.split("}")[-1]
                     if local in _AUTHOR_ATTRS and el.attrib[attr] != _AUTHOR_ATTRS[local]:
                         el.attrib[attr] = _AUTHOR_ATTRS[local]
                         authors_cleared += 1
